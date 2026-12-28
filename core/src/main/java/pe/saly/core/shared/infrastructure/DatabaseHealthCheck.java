@@ -5,6 +5,7 @@ import io.quarkus.arc.InjectableInstance;
 import io.smallrye.health.api.HealthGroup;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.sql.Connection;
+import java.sql.SQLException;
 import org.eclipse.microprofile.health.HealthCheck;
 import org.eclipse.microprofile.health.HealthCheckResponse;
 
@@ -36,7 +37,8 @@ public class DatabaseHealthCheck implements HealthCheck {
             return connection.isValid(TIMEOUT_SECONDS)
                     ? response.up().build()
                     : response.down().withData("reason", "invalid").build();
-        } catch (Exception e) {
+        } catch (SQLException | RuntimeException e) {
+            // Lo mismo que capturaba Exception: getConnection solo lanza SQLException como excepción comprobada.
             return response.down()
                     .withData("reason", e.getClass().getSimpleName())
                     .build();
