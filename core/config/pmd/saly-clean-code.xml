@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Reglas de clean code de core que se comprueban con PMD (STD-BEQ-09 y STD-BEQ-11 del catálogo de la ruta).
+  STD-BEQ-10 (duplicados) es CPD, con minimumTokens en core/pom.xml. Por ahora solo informan: mvn verify no falla
+  (failOnViolation=false en core/pom.xml). CleanCodePmdTest prueba cada regla con un caso que pasa y otro que falla.
+-->
+<ruleset name="saly-clean-code"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+  <description>Saly core: tamaño, complejidad y manejo de errores (STD-BEQ-09 y 11).</description>
+
+  <!-- STD-BEQ-09: métodos y constructores de hasta 30 líneas, de la firma a la llave de cierre. -->
+  <rule name="MetodoDeHasta30Lineas"
+        language="java"
+        message="STD-BEQ-09: el método tiene más de 30 líneas"
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>Un método o constructor de src/main ocupa como mucho 30 líneas.</description>
+    <priority>3</priority>
+    <properties>
+      <property name="xpath">
+        <value><![CDATA[
+//(MethodDeclaration | ConstructorDeclaration)[pmd:endLine(Block) - pmd:startLine(.) + 1 > 30]
+        ]]></value>
+      </property>
+    </properties>
+  </rule>
+
+  <!-- STD-BEQ-09: clases de hasta 300 líneas (también enum, record e interfaz). -->
+  <rule name="ClaseDeHasta300Lineas"
+        language="java"
+        message="STD-BEQ-09: la clase tiene más de 300 líneas"
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>Una clase de src/main ocupa como mucho 300 líneas.</description>
+    <priority>3</priority>
+    <properties>
+      <property name="xpath">
+        <value><![CDATA[
+//(ClassDeclaration | EnumDeclaration | RecordDeclaration)[pmd:endLine(ClassBody | EnumBody | RecordBody) - pmd:startLine(.) + 1 > 300]
+        ]]></value>
+      </property>
+    </properties>
+  </rule>
+
+  <!-- STD-BEQ-09: complejidad ciclomática de hasta 10 por método (se informa desde 11). -->
+  <rule ref="category/java/design.xml/CyclomaticComplexity"
+        message="STD-BEQ-09: el método tiene complejidad ciclomática {1} (máximo 10)">
+    <properties>
+      <property name="methodReportLevel" value="11"/>
+      <!-- Sin límite por clase en la regla: el tamaño de clase lo mide ClaseDeHasta300Lineas. -->
+      <property name="classReportLevel" value="10000"/>
+    </properties>
+  </rule>
+
+  <!-- STD-BEQ-09: no más de 4 parámetros por método (la regla informa cuando pasa de minimum). -->
+  <rule ref="category/java/design.xml/ExcessiveParameterList"
+        message="STD-BEQ-09: el método tiene más de 4 parámetros">
+    <properties>
+      <property name="minimum" value="4"/>
+    </properties>
+  </rule>
+
+  <!-- STD-BEQ-11: ningún catch vacío. -->
+  <rule ref="category/java/errorprone.xml/EmptyCatchBlock"
+        message="STD-BEQ-11: catch vacío"/>
+
+  <!--
+    STD-BEQ-11: no se captura Exception ni Throwable, salvo en el mapeador de errores de infrastructure: una clase de
+    un paquete infrastructure que implementa ExceptionMapper o declara un @ServerExceptionMapper.
+  -->
+  <rule name="SinCatchGenericoFueraDelMapeador"
+        language="java"
+        message="STD-BEQ-11: se captura Exception o Throwable fuera del mapeador de errores de infrastructure"
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>Solo el mapeador de errores de infrastructure captura Exception o Throwable.</description>
+    <priority>3</priority>
+    <properties>
+      <property name="xpath">
+        <value><![CDATA[
+//CatchParameter//ClassType[@SimpleName = ('Exception', 'Throwable')]
+  [not(
+    ancestor::CompilationUnit/PackageDeclaration[contains(concat(@Name, '.'), '.infrastructure.')]
+    and ancestor::ClassDeclaration[
+      ImplementsList/ClassType[@SimpleName = 'ExceptionMapper']
+      or .//Annotation[@SimpleName = 'ServerExceptionMapper']
+    ]
+  )]
+        ]]></value>
+      </property>
+    </properties>
+  </rule>
+
+  <!-- STD-BEQ-11: los errores van al log, no a printStackTrace ni a System.out/System.err. -->
+  <rule ref="category/java/bestpractices.xml/AvoidPrintStackTrace"
+        message="STD-BEQ-11: printStackTrace; el error va al log"/>
+  <rule ref="category/java/bestpractices.xml/SystemPrintln"
+        message="STD-BEQ-11: System.out o System.err; el error va al log"/>
+</ruleset>

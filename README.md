@@ -41,6 +41,22 @@ negocio, pantallas, autenticación, colas ni datos reales.
     adaptador de salida en `infrastructure.adapter.out`.
   - **Ejemplos:** cada regla se prueba con clases que viven solo en las pruebas (`pe.saly.archfixture`): un
     ejemplo correcto que pasa, y uno malo por regla que solo rompe esa regla.
+- **Clean code (por ahora solo informa):** las reglas STD-BEQ-09 a 13 del catálogo de la ruta corren dentro de
+  `mvn verify`, pero un hallazgo en el código principal no hace fallar el build. Se ve en el log (`PMD Failure`,
+  `CPD Failure` y `CLEAN_CORE:`) y en `target/pmd.xml` y `target/cpd.xml`.
+  - **PMD** (`core/config/pmd/saly-clean-code.xml`): métodos y constructores de hasta 30 líneas, clases de hasta
+    300, complejidad ciclomática de hasta 10 y no más de 4 parámetros (BEQ-09). Ningún `catch` vacío, ni
+    `printStackTrace`, ni `System.out`/`System.err`, y no se captura `Exception` ni `Throwable` salvo en el mapeador
+    de errores de `infrastructure`, una clase que implementa `ExceptionMapper` o declara un `@ServerExceptionMapper`
+    (BEQ-11).
+  - **CPD:** ningún bloque duplicado de 100 tokens o más en `src/main` (BEQ-10, `cpd.minimumTokens` en el `pom.xml`).
+  - **ArchUnit** (`CleanCodeArchitecture`): sin `@Inject` en campos (BEQ-12), sin ciclos entre capacidades y solo
+    `infrastructure` implementa los puertos de salida de `application` (BEQ-13).
+  - **Ejemplos:** `CleanCodePmdTest` prueba cada regla de PMD y CPD en su límite (30 líneas pasa, 31 falla), y
+    `CleanCodeArchitectureTest` cada regla de ArchUnit con `pe.saly.cleanfixture`. Estas pruebas sí fallan si una
+    regla deja de detectar su caso.
+  - **Para que bloqueen:** `failOnViolation` a `true` en el plugin de PMD y un `assertFalse` en
+    `theCoreMainCodeIsReported`. Eso lo decide el owner.
 - **Rutas reservadas:** `pilot/`, `standards/`, `.lf/` y `analysis/` en la raíz son de la ruta de programación y
   no van en este repo. Las revisa `tools/check_reserved_paths.sh`, que el CI corre.
 
