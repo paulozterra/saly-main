@@ -12,17 +12,19 @@ import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 /**
  * El mapeador de errores de la API: toda excepción sale como {@link ProblemDetail} (STD-BEQ-11, CHG-1131).
  *
- * <p>Un error de HTTP conserva su estado; cualquier otra excepción es un 500 {@code INTERNAL_ERROR}. Los 5xx van al log
- * con su {@code trace_code}; la respuesta nunca lleva la traza ni el mensaje de la excepción.
+ * <p>Un error de HTTP conserva su estado; cualquier otra excepción es un 500. Los 5xx van al log con su
+ * {@code trace_code}; la respuesta nunca lleva la traza ni el mensaje de la excepción.
  *
- * <p>Los demás errores salen sin {@code code}: el catálogo de errores de Saly aún no tiene códigos vigentes para ellos, y
- * los códigos no se inventan (D2). Cuando la Fase 1 los publique, se asignan aquí.
+ * <p><b>Códigos provisionales</b> (decisión del owner, 28/12/2026): se usan los del catálogo de errores de Saly aunque
+ * sigan en borrador, solo donde su significado coincide claramente con el error. {@code SALY-SYS-TEMP} ("inconveniente
+ * temporal") cubre el 500 y el 503. Los demás errores salen sin {@code code}, porque ningún borrador les corresponde y
+ * los códigos no se inventan (D2). Se revisan cuando la Fase 1 los publique como vigentes.
  */
 public class ProblemExceptionMappers {
 
     private static final Logger LOG = Logger.getLogger(ProblemExceptionMappers.class);
     private static final String TYPE = "about:blank";
-    private static final String INTERNAL_ERROR = "INTERNAL_ERROR";
+    private static final String SYSTEM_TEMPORARY = "SALY-SYS-TEMP";
 
     @ServerExceptionMapper
     public RestResponse<ProblemDetail> mapHttpError(WebApplicationException error, UriInfo uri) {
@@ -43,11 +45,18 @@ public class ProblemExceptionMappers {
         Response.StatusType reason = Response.Status.fromStatusCode(status);
         String title = reason == null ? "HTTP " + status : reason.getReasonPhrase();
         String instance = uri.getRequestUri().getPath();
-        String code = status == Response.Status.INTERNAL_SERVER_ERROR.getStatusCode() ? INTERNAL_ERROR : null;
-        var body = new ProblemDetail(TYPE, title, status, null, instance, code, traceCode);
+        var body = new ProblemDetail(TYPE, title, status, null, instance, codeFor(status), traceCode);
         return RestResponse.ResponseBuilder.<ProblemDetail>create(status)
                 .entity(body)
                 .type(ProblemDetail.MEDIA_TYPE)
                 .build();
+    }
+
+    /** El código provisional del catálogo de Saly que corresponde al estado, o ninguno. */
+    private static String codeFor(int status) {
+        return switch (status) {
+            case 500, 503 -> SYSTEM_TEMPORARY;
+            default -> null;
+        };
     }
 }

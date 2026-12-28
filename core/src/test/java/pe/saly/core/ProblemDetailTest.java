@@ -11,8 +11,9 @@ import io.quarkus.test.junit.QuarkusTest;
 import org.junit.jupiter.api.Test;
 
 /**
- * Every API error is an RFC 9457 ProblemDetail with its trace_code, never the exception's text (CHG-1131). Only a 500
- * has a code (INTERNAL_ERROR): no other error has a code in force in Saly's error catalog yet, and none is invented.
+ * Every API error is an RFC 9457 ProblemDetail with its trace_code, never the exception's text (CHG-1131). Codes are
+ * provisional drafts of Saly's error catalog: SALY-SYS-TEMP for 500 and 503; no draft fits the others, and none is
+ * invented.
  */
 @QuarkusTest
 class ProblemDetailTest {
@@ -62,11 +63,25 @@ class ProblemDetailTest {
                 .contentType(PROBLEM)
                 .body("title", equalTo("Internal Server Error"))
                 .body("status", equalTo(500))
-                .body("code", equalTo("INTERNAL_ERROR"))
+                .body("code", equalTo("SALY-SYS-TEMP"))
                 .body("trace_code", matchesPattern(TRACE_CODE))
                 .body(not(containsString(FailingResource.SECRET)))
                 .body(not(containsString("IllegalStateException")));
-        System.out.println("PROBLEM_DETAIL:500:INTERNAL_ERROR");
+        System.out.println("PROBLEM_DETAIL:500:SALY-SYS-TEMP");
+    }
+
+    @Test
+    void anUnavailableServiceIsATemporaryProblem() {
+        given().basePath("")
+                .when()
+                .get("/api/test-failure/unavailable")
+                .then()
+                .statusCode(503)
+                .contentType(PROBLEM)
+                .body("code", equalTo("SALY-SYS-TEMP"))
+                .body("trace_code", matchesPattern(TRACE_CODE))
+                .body(not(containsString(FailingResource.SECRET)));
+        System.out.println("PROBLEM_DETAIL:503:SALY-SYS-TEMP");
     }
 
     @Test
