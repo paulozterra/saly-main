@@ -20,6 +20,12 @@
     <spotless-plugin.version>3.10.4</spotless-plugin.version>
     <palantir-java-format.version>2.102.0</palantir-java-format.version>
     <archunit.version>1.5.1</archunit.version>
+    <!-- Clean code (STD-BEQ-09 a 11): PMD y CPD solo informan, mvn verify no falla por ellos. -->
+    <pmd-plugin.version>3.28.0</pmd-plugin.version>
+    <!-- La misma versión de PMD en el plugin y en CleanCodePmdTest (la que trae el plugin 3.28.0). -->
+    <pmd.version>7.17.0</pmd.version>
+    <pmd.ruleset>${project.basedir}/config/pmd/saly-clean-code.xml</pmd.ruleset>
+    <cpd.minimumTokens>100</cpd.minimumTokens>
   </properties>
 
   <dependencyManagement>
@@ -78,6 +84,13 @@
       <version>${archunit.version}</version>
       <scope>test</scope>
     </dependency>
+    <!-- Prueba las reglas de PMD y CPD con casos que pasan y que fallan (CleanCodePmdTest). -->
+    <dependency>
+      <groupId>net.sourceforge.pmd</groupId>
+      <artifactId>pmd-java</artifactId>
+      <version>${pmd.version}</version>
+      <scope>test</scope>
+    </dependency>
     <!-- Solo para las clases de ejemplo de las reglas de arquitectura (pruebas). -->
     <dependency>
       <groupId>jakarta.persistence</groupId>
@@ -110,6 +123,8 @@
         <version>${surefire-plugin.version}</version>
         <configuration>
           <systemPropertyVariables>
+            <saly.pmd.ruleset>${pmd.ruleset}</saly.pmd.ruleset>
+            <saly.cpd.minimumTokens>${cpd.minimumTokens}</saly.cpd.minimumTokens>
             <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
           </systemPropertyVariables>
         </configuration>
@@ -135,6 +150,49 @@
               <goal>check</goal>
             </goals>
             <phase>verify</phase>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <!--
+          Clean code de src/main (STD-BEQ-09, 10 y 11): PMD con config/pmd/saly-clean-code.xml y CPD desde
+          cpd.minimumTokens. Por ahora solo informa: lista cada hallazgo en el log de mvn verify y en
+          target/pmd.xml y target/cpd.xml, sin hacer fallar el build.
+        -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-pmd-plugin</artifactId>
+        <version>${pmd-plugin.version}</version>
+        <dependencies>
+          <dependency>
+            <groupId>net.sourceforge.pmd</groupId>
+            <artifactId>pmd-core</artifactId>
+            <version>${pmd.version}</version>
+          </dependency>
+          <dependency>
+            <groupId>net.sourceforge.pmd</groupId>
+            <artifactId>pmd-java</artifactId>
+            <version>${pmd.version}</version>
+          </dependency>
+        </dependencies>
+        <configuration>
+          <rulesets>
+            <ruleset>${pmd.ruleset}</ruleset>
+          </rulesets>
+          <minimumTokens>${cpd.minimumTokens}</minimumTokens>
+          <targetJdk>${maven.compiler.release}</targetJdk>
+          <includeTests>false</includeTests>
+          <linkXRef>false</linkXRef>
+          <printFailingErrors>true</printFailingErrors>
+          <failOnViolation>false</failOnViolation>
+        </configuration>
+        <executions>
+          <execution>
+            <id>clean-code</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>check</goal>
+              <goal>cpd-check</goal>
+            </goals>
           </execution>
         </executions>
       </plugin>

@@ -83,7 +83,9 @@ jobs:
           echo "MVN_VERIFY_EXIT:${{ matrix.service }}:$rc"
           grep -h "Tests run:" "$RUNNER_TEMP/mvn.log" | tail -1 | sed 's/^/TESTS:${{ matrix.service }}: /'
           grep -h "Spotless.Java" "$RUNNER_TEMP/mvn.log" | sed 's/^/SPOTLESS:${{ matrix.service }}: /' || true
-          grep -hE "^(ARCH_|OPENAPI_|CYCLE:|HEALTH_WITH|FLYWAY_SCRIPTS)" "$RUNNER_TEMP/mvn.log" || true
+          grep -hE "^(ARCH_|CLEAN_|OPENAPI_|CYCLE:|HEALTH_WITH|FLYWAY_SCRIPTS)" "$RUNNER_TEMP/mvn.log" || true
+          # Clean code (STD-BEQ-09 a 13): por ahora solo informa; los hallazgos de PMD y CPD no hacen fallar el job.
+          grep -hE "^\[WARNING\] .*(PMD|CPD)" "$RUNNER_TEMP/mvn.log" | sed 's/^/CLEAN_REPORT:${{ matrix.service }}: /' || true
           exit "$rc"
 
   image:
