@@ -10,7 +10,10 @@ import static org.hamcrest.Matchers.nullValue;
 import io.quarkus.test.junit.QuarkusTest;
 import org.junit.jupiter.api.Test;
 
-/** Every API error is an RFC 9457 ProblemDetail with code and trace_code, never the exception's text (CHG-1131). */
+/**
+ * Every API error is an RFC 9457 ProblemDetail with its trace_code, never the exception's text (CHG-1131). Only a 500
+ * has a code (INTERNAL_ERROR): no other error has a code in force in Saly's error catalog yet, and none is invented.
+ */
 @QuarkusTest
 class ProblemDetailTest {
 
@@ -29,10 +32,10 @@ class ProblemDetailTest {
                 .body("title", equalTo("Not Found"))
                 .body("status", equalTo(404))
                 .body("instance", equalTo("/api/does-not-exist"))
-                .body("code", equalTo("NOT_FOUND"))
+                .body("code", nullValue())
                 .body("trace_code", matchesPattern(TRACE_CODE))
                 .body("error_id", nullValue());
-        System.out.println("PROBLEM_DETAIL:404:NOT_FOUND");
+        System.out.println("PROBLEM_DETAIL:404:sin_code");
     }
 
     @Test
@@ -44,9 +47,9 @@ class ProblemDetailTest {
                 .statusCode(405)
                 .contentType(PROBLEM)
                 .body("status", equalTo(405))
-                .body("code", equalTo("INVALID_DATA"))
+                .body("code", nullValue())
                 .body("trace_code", matchesPattern(TRACE_CODE));
-        System.out.println("PROBLEM_DETAIL:405:INVALID_DATA");
+        System.out.println("PROBLEM_DETAIL:405:sin_code");
     }
 
     @Test

@@ -51,7 +51,7 @@ public class ProblemDetailOpenApiFilter implements OASFilter {
                         "instance", text(),
                         "code", text(),
                         "trace_code", text()))
-                .required(List.of("type", "title", "status", "code", "trace_code"));
+                .required(List.of("type", "title", "status", "trace_code"));
     }
 
     private static Schema text() {

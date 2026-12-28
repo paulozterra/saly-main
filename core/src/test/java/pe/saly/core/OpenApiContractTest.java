@@ -51,7 +51,7 @@ class OpenApiContractTest {
         assertEquals("#/components/schemas/ProblemDetail", ref);
         assertTrue(properties.keySet().containsAll(List.of("type", "title", "status", "code", "trace_code")));
         assertEquals(
-                List.of("type", "title", "status", "code", "trace_code"),
+                List.of("type", "title", "status", "trace_code"),
                 contract.getList("components.schemas.ProblemDetail.required"));
     }
 }

@@ -14,11 +14,15 @@ import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
  *
  * <p>Un error de HTTP conserva su estado; cualquier otra excepción es un 500 {@code INTERNAL_ERROR}. Los 5xx van al log
  * con su {@code trace_code}; la respuesta nunca lleva la traza ni el mensaje de la excepción.
+ *
+ * <p>Los demás errores salen sin {@code code}: el catálogo de errores de Saly aún no tiene códigos vigentes para ellos, y
+ * los códigos no se inventan (D2). Cuando la Fase 1 los publique, se asignan aquí.
  */
 public class ProblemExceptionMappers {
 
     private static final Logger LOG = Logger.getLogger(ProblemExceptionMappers.class);
     private static final String TYPE = "about:blank";
+    private static final String INTERNAL_ERROR = "INTERNAL_ERROR";
 
     @ServerExceptionMapper
     public RestResponse<ProblemDetail> mapHttpError(WebApplicationException error, UriInfo uri) {
@@ -39,7 +43,7 @@ public class ProblemExceptionMappers {
         Response.StatusType reason = Response.Status.fromStatusCode(status);
         String title = reason == null ? "HTTP " + status : reason.getReasonPhrase();
         String instance = uri.getRequestUri().getPath();
-        String code = TechnicalError.forStatus(status).name();
+        String code = status == Response.Status.INTERNAL_SERVER_ERROR.getStatusCode() ? INTERNAL_ERROR : null;
         var body = new ProblemDetail(TYPE, title, status, null, instance, code, traceCode);
         return RestResponse.ResponseBuilder.<ProblemDetail>create(status)
                 .entity(body)

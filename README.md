@@ -23,13 +23,13 @@ negocio, pantallas, autenticación, colas ni datos reales.
 - **Contrato:** la app publica su OpenAPI en `GET /api/q/openapi`, generado del código. Hoy solo trae
   `GET /api/info`, y la salud no entra en él.
 - **Errores:** todo error de la API sale como `ProblemDetail` de RFC 9457 (`application/problem+json`), por
-  decisión del owner (CHG-1131 de la ruta). Lleva `type`, `title`, `status`, `instance`, `code` y `trace_code`, nunca
+  decisión del owner (CHG-1131 de la ruta). Lleva `type`, `title`, `status`, `instance`, `trace_code` y, si existe, `code`; nunca
   el id interno, la traza ni el mensaje de la excepción. Lo arma el mapeador de `shared.infrastructure`
   (`ProblemExceptionMappers`): un error HTTP conserva su estado y cualquier otra excepción es un 500. Los 5xx van al
   log con su `trace_code`.
-  - **Códigos:** mientras Saly no tenga su catálogo de errores de la Fase 1, solo existen los técnicos del kit base
-    (`TechnicalError`): `INVALID_DATA`, `FORBIDDEN`, `NOT_FOUND`, `INTERNAL_ERROR`, `SERVICE_UNAVAILABLE` y `TIMEOUT`.
-    `detail` queda vacío hasta que la Fase 1 dé el texto visible.
+  - **Códigos:** no se inventan (D2). Solo el 500 lleva `code` (`INTERNAL_ERROR`, el del catálogo de la ruta); los
+    demás errores salen con su estado y su `trace_code`, sin `code`, hasta que el catálogo de errores de Saly tenga
+    códigos vigentes para ellos. `detail` queda vacío hasta que la Fase 1 dé el texto visible.
   - **Contrato:** cada operación del OpenAPI declara su respuesta `default` en `application/problem+json` con el
     esquema `ProblemDetail`, sin anotarla (`ProblemDetailOpenApiFilter`). La salud conserva su propio formato.
 - **Base de datos:** PostgreSQL con `DB_URL` (JDBC, p. ej. `jdbc:postgresql://host:5432/base`), `DB_USERNAME` y
