@@ -27,9 +27,11 @@ negocio, pantallas, autenticación, colas ni datos reales.
   el id interno, la traza ni el mensaje de la excepción. Lo arma el mapeador de `shared.infrastructure`
   (`ProblemExceptionMappers`): un error HTTP conserva su estado y cualquier otra excepción es un 500. Los 5xx van al
   log con su `trace_code`.
-  - **Códigos:** no se inventan (D2). Solo el 500 lleva `code` (`INTERNAL_ERROR`, el del catálogo de la ruta); los
-    demás errores salen con su estado y su `trace_code`, sin `code`, hasta que el catálogo de errores de Saly tenga
-    códigos vigentes para ellos. `detail` queda vacío hasta que la Fase 1 dé el texto visible.
+  - **Códigos (provisionales):** por decisión del owner del 28/12/2026 se usan los del catálogo de errores de Saly,
+    aunque sigan en borrador, solo donde su significado coincide claramente: `SALY-SYS-TEMP` para el 500 y el 503.
+    Los demás errores salen con su estado y su `trace_code`, sin `code`, porque ningún borrador les corresponde y los
+    códigos no se inventan (D2). Se revisan cuando el catálogo los publique como vigentes. `detail` queda vacío hasta
+    que la Fase 1 dé el texto visible.
   - **Contrato:** cada operación del OpenAPI declara su respuesta `default` en `application/problem+json` con el
     esquema `ProblemDetail`, sin anotarla (`ProblemDetailOpenApiFilter`). La salud conserva su propio formato.
 - **Base de datos:** PostgreSQL con `DB_URL` (JDBC, p. ej. `jdbc:postgresql://host:5432/base`), `DB_USERNAME` y
